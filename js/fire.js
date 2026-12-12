@@ -3,11 +3,17 @@ const TREE = 1;
 const FIRE = 2;
 const ASH = 3;
 
+function clamp(v, min, max) {
+  return Math.min(Math.max(v, min), max);
+}
+
 export class FireSim {
   constructor(w, h) {
-    this.settings = { wind: 0.4, density: 0.8 };
+    this.settings = { wind: 0.4, gusts: 0.5, lightning: 0.4, density: 0.8 };
     this.optionDefs = [
       { key: "wind", label: "Wind", min: -1, max: 1, step: 0.1 },
+      { key: "gusts", label: "Gusts", min: 0, max: 1, step: 0.05 },
+      { key: "lightning", label: "Lightning", min: 0, max: 1, step: 0.05 },
       { key: "density", label: "Forest density", min: 0.3, max: 1, step: 0.05 },
     ];
     this.reset(w, h);
@@ -32,6 +38,11 @@ export class FireSim {
     }
 
     this.frame = 0;
+    this.gustPhaseA = Math.random() * Math.PI * 2;
+    this.gustPhaseB = Math.random() * Math.PI * 2;
+    this.currentWind = this.settings.wind;
+    this.bolt = null;
+    this.flash = 0;
     this.buildCanvas();
   }
 
@@ -78,10 +89,40 @@ export class FireSim {
     }
   }
 
+  strike() {
+    const x = Math.random() * this.w;
+    const targetY = this.h * (0.3 + Math.random() * 0.55);
+    const points = [{ x, y: 0 }];
+    const segments = 9;
+
+    for (let i = 1; i <= segments; i++) {
+      const t = i / segments;
+      points.push({
+        x: x + (Math.random() - 0.5) * 46 * (1 - t * 0.3),
+        y: targetY * t,
+      });
+    }
+
+    this.bolt = { points, life: 7 };
+    this.flash = 1;
+    this.ignite(x, targetY);
+  }
+
   step() {
     this.frame++;
+
+    if (this.bolt && --this.bolt.life <= 0) this.bolt = null;
+    if (this.flash > 0) this.flash = Math.max(0, this.flash - 0.12);
+
+    const gust =
+      Math.sin(this.frame * 0.008 + this.gustPhaseA) * 0.6 +
+      Math.sin(this.frame * 0.023 + this.gustPhaseB) * 0.4;
+    this.currentWind = clamp(this.settings.wind + gust * this.settings.gusts * 0.6, -1, 1);
+
+    if (Math.random() < this.settings.lightning * 0.0012) this.strike();
+
     const { cols, rows, grid, next } = this;
-    const wind = this.settings.wind;
+    const wind = this.currentWind;
 
     for (let y = 0; y < rows; y++) {
       for (let x = 0; x < cols; x++) {
@@ -163,5 +204,77 @@ export class FireSim {
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(this.off, 0, 0, this.w, this.h);
     ctx.imageSmoothingEnabled = true;
+
+    if (this.flash > 0) {
+      ctx.fillStyle = `rgba(200, 220, 255, ${this.flash * 0.1})`;
+      ctx.fillRect(0, 0, this.w, this.h);
+    }
+    if (this.bolt) this.drawBolt(ctx);
+    this.drawWind(ctx);
+  }
+
+  drawBolt(ctx) {
+    const { points, life } = this.bolt;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, life / 7);
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.shadowColor = "#9dc4ff";
+    ctx.shadowBlur = 14;
+    ctx.strokeStyle = "#e6f0ff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    points.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawWind(ctx) {
+    const wind = this.currentWind;
+    const mag = Math.min(1, Math.abs(wind));
+    if (mag < 0.03) return;
+
+    const cx = this.w - 46;
+    const cy = 30;
+    const len = 10 + mag * 16;
+
+    ctx.save();
+
+    ctx.fillStyle = "rgba(8, 12, 20, 0.6)";
+    ctx.strokeStyle = "rgba(120, 150, 200, 0.3)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(cx - 34, cy - 14, 68, 28, 8);
+    else ctx.rect(cx - 34, cy - 14, 68, 28);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.translate(cx, cy);
+    ctx.scale(wind < 0 ? -1 : 1, 1);
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = "#cfe2ff";
+    ctx.fillStyle = "#cfe2ff";
+    ctx.lineWidth = 2;
+    ctx.lineCap = "round";
+
+    ctx.beginPath();
+    ctx.moveTo(-len, 0);
+    ctx.lineTo(len, 0);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(len + 5, 0);
+    ctx.lineTo(len - 5, -5);
+    ctx.lineTo(len - 5, 5);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.globalAlpha = 0.45;
+    ctx.beginPath();
+    ctx.moveTo(-len, -4);
+    ctx.lineTo(-len, 4);
+    ctx.stroke();
+
+    ctx.restore();
   }
 }
