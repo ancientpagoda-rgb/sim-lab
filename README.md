@@ -3,6 +3,8 @@
 A tiny collection of interactive browser simulations, built with plain HTML, CSS,
 JavaScript and `<canvas>` — no build step, no dependencies.
 
+**Live:** <https://sim-lab.ancientpagoda.workers.dev> · **Source:** <https://github.com/ancientpagoda-rgb/sim-lab>
+
 | Simulation   | What it shows                                                        |
 | ------------ | -------------------------------------------------------------------- |
 | Particles    | Ball physics: gravity, wall bounces, elastic ball-to-ball collisions   |
@@ -59,22 +61,17 @@ git remote add origin git@github.com:<you>/sim-lab.git
 git push -u origin main
 ```
 
-### 2. Host on Cloudflare Pages
+### 2. Host on Cloudflare
 
-**Dashboard (recommended):**
-
-1. Cloudflare dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**.
-2. Pick the `sim-lab` repository.
-3. Framework preset: **None**. Build command: *(leave empty)*. Build output directory: `/`.
-4. **Save and Deploy**.
-
-Every push to `main` redeploys the site automatically.
-
-**CLI alternative:**
+The site is a static-assets Worker (Cloudflare's current unified Pages/Workers
+platform), configured by `wrangler.jsonc`:
 
 ```bash
-npx wrangler login                 # once
-npx wrangler pages deploy . --project-name sim-lab
+npx wrangler login   # once
+npm run deploy       # wrangler deploy
 ```
 
-`wrangler` will create the Pages project on first deploy and print the live URL.
+Live at <https://sim-lab.ancientpagoda.workers.dev>.
+
+For automatic deploys on every push, connect the repository in the Cloudflare
+dashboard under **Workers & Pages → Create → Import a repository**.
