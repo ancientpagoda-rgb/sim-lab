@@ -164,7 +164,27 @@ export class FireSim {
     }
 
     grid.set(next);
+    this.collapse();
     this.grow();
+  }
+
+  // Unsupported tree voxels fall: a green cube with empty space below drops
+  // one cell per step until it lands (on ground, trees, or ash).
+  collapse() {
+    const { gx, gy, gz, grid } = this;
+
+    for (let z = 0; z < gz; z++) {
+      for (let x = 0; x < gx; x++) {
+        for (let y = 1; y < gy; y++) {
+          const i = (z * gy + y) * gx + x;
+          if (grid[i] !== TREE) continue;
+          const below = i - gx;
+          if (grid[below] !== EMPTY) continue;
+          grid[below] = TREE;
+          grid[i] = EMPTY;
+        }
+      }
+    }
   }
 
   // Trees regrow from the ground up: a sapling sprouts on the base block,
