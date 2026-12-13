@@ -25,7 +25,7 @@ const SIMS = [
   {
     id: "fire",
     label: "Fire",
-    hint: "Click to ignite the forest. Wind pushes the fire; trees regrow from ash.",
+    hint: "Drag to orbit, scroll to zoom. Click a tree to ignite it; the forest burns and regrows.",
     ctor: FireSim,
   },
 ];
@@ -127,11 +127,13 @@ function switchTo(id) {
   if (id === currentId) return;
   currentId = id;
   const def = SIMS.find((s) => s.id === id);
-  sim = new def.ctor(W, H);
+  sim?.dispose?.();
+  sim = new def.ctor(W, H, wrap);
   hintEl.textContent = def.hint;
   acc = 0;
   renderTabs();
   renderOptions();
+  if (location.hash !== `#${id}`) history.replaceState(null, "", `#${id}`);
 }
 
 function setPaused(value) {
@@ -210,5 +212,5 @@ function frame(now) {
 const resizeObserver = new ResizeObserver(resize);
 resizeObserver.observe(wrap);
 resize();
-switchTo(SIMS[0].id);
+switchTo(SIMS.find((s) => location.hash === `#${s.id}`)?.id ?? SIMS[0].id);
 requestAnimationFrame(frame);
