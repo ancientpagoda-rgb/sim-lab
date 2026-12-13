@@ -11,8 +11,9 @@ const GZ = 32;
 const CELL = 1;
 
 const SPREAD_CHANCE = 0.06;
-const ASH_DECAY = 0.005;
-const REGROWTH = 0.0025;
+const ASH_DECAY = 0.006;
+const SEED_CHANCE = 0.004;
+const GROW_CHANCE = 0.03;
 
 function clamp(v, min, max) {
   return Math.min(Math.max(v, min), max);
@@ -54,12 +55,14 @@ export class FireSim {
     this.grid.fill(EMPTY);
     this.next.fill(EMPTY);
     this.life.fill(0);
+    if (!this.targetHeight) this.targetHeight = new Uint8Array(this.gx * this.gz);
 
     for (let z = 0; z < this.gz; z++) {
       for (let x = 0; x < this.gx; x++) {
-        if (Math.random() > 0.88 * this.settings.density) continue;
-        const height = 3 + Math.floor(Math.random() * (this.gy - 3));
-        for (let y = 0; y < height; y++) this.grid[this.index(x, y, z)] = TREE;
+        const active = Math.random() <= 0.88 * this.settings.density;
+        const target = active ? 3 + Math.floor(Math.random() * (this.gy - 3)) : 0;
+        this.targetHeight[z * this.gx + x] = target;
+        for (let y = 0; y < target; y++) this.grid[this.index(x, y, z)] = TREE;
       }
     }
   }
@@ -154,13 +157,38 @@ export class FireSim {
           } else if (t === ASH) {
             next[i] = Math.random() < ASH_DECAY ? EMPTY : ASH;
           } else {
-            next[i] = Math.random() < REGROWTH ? TREE : EMPTY;
+            next[i] = EMPTY;
           }
         }
       }
     }
 
     grid.set(next);
+    this.grow();
+  }
+
+  // Trees regrow from the ground up: a sapling sprouts on the base block,
+  // then each next voxel in the column can grow once the one below it is a tree.
+  grow() {
+    const { gx, gy, gz, grid } = this;
+
+    for (let z = 0; z < gz; z++) {
+      for (let x = 0; x < gx; x++) {
+        const target = this.targetHeight[z * gx + x];
+        let y = 0;
+        while (y < gy && grid[(z * gy + y) * gx + x] === TREE) y++;
+        if (y >= target) continue;
+
+        const i = (z * gy + y) * gx + x;
+        if (grid[i] !== EMPTY) continue;
+
+        if (y === 0) {
+          if (Math.random() < SEED_CHANCE) grid[i] = TREE;
+        } else if (grid[i - gx] === TREE && Math.random() < GROW_CHANCE) {
+          grid[i] = TREE;
+        }
+      }
+    }
   }
 
   // --------------------------------------------------------------- three

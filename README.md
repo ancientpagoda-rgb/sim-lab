@@ -10,7 +10,7 @@ JavaScript and `<canvas>` — no build step, no dependencies.
 | Particles    | Ball physics: gravity, wall bounces, elastic ball-to-ball collisions   |
 | Ecosystem    | Predator/prey dynamics: grass → bunnies → foxes, with a live population chart |
 | Sand & Water | Falling-sand cellular automaton: sand piles up and sinks through water |
-| Fire         | 3D voxel forest fire: a 3D cellular automaton you can orbit, with click-to-ignite and regrowth |
+| Fire         | 3D voxel forest fire: a 3D cellular automaton you can orbit, with click-to-ignite and ground-up regrowth |
 
 ## Controls
 

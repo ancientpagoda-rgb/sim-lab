@@ -25,7 +25,7 @@ const SIMS = [
   {
     id: "fire",
     label: "Fire",
-    hint: "Drag to orbit, scroll to zoom. Click a tree to ignite it; the forest burns and regrows.",
+    hint: "Drag to orbit, scroll to zoom. Click a tree to ignite it; the forest regrows from the ground up.",
     ctor: FireSim,
   },
 ];
