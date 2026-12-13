@@ -170,8 +170,8 @@ export class FireSim {
     this.grow();
   }
 
-  // Unsupported tree voxels fall: a green cube with empty space below drops
-  // one cell per step until it lands (on ground, trees, or ash).
+  // Unsupported voxels fall: a green cube or ash pile with empty space below
+  // drops one cell per step until it lands (on ground, trees, or other ash).
   collapse() {
     const { gx, gy, gz, grid } = this;
 
@@ -179,10 +179,11 @@ export class FireSim {
       for (let x = 0; x < gx; x++) {
         for (let y = 1; y < gy; y++) {
           const i = (z * gy + y) * gx + x;
-          if (grid[i] !== TREE) continue;
+          const t = grid[i];
+          if (t !== TREE && t !== ASH) continue;
           const below = i - gx;
           if (grid[below] !== EMPTY) continue;
-          grid[below] = TREE;
+          grid[below] = t;
           grid[i] = EMPTY;
         }
       }
