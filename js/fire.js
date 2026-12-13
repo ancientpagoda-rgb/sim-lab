@@ -6,7 +6,7 @@ const FIRE = 2;
 const ASH = 3;
 
 const GX = 32;
-const GY = 14;
+const GY = 24;
 const GZ = 32;
 const CELL = 1;
 
@@ -35,6 +35,7 @@ export class FireSim {
     this.grid = new Uint8Array(this.size);
     this.next = new Uint8Array(this.size);
     this.life = new Uint8Array(this.size);
+    this.columnActive = new Uint8Array(this.gx * this.gz);
     this.cellTint = new Float32Array(this.size);
     for (let i = 0; i < this.size; i++) this.cellTint[i] = Math.random();
 
@@ -55,14 +56,15 @@ export class FireSim {
     this.grid.fill(EMPTY);
     this.next.fill(EMPTY);
     this.life.fill(0);
-    if (!this.targetHeight) this.targetHeight = new Uint8Array(this.gx * this.gz);
 
+    const maxH = Math.max(4, Math.round(this.gy * 0.6));
     for (let z = 0; z < this.gz; z++) {
       for (let x = 0; x < this.gx; x++) {
         const active = Math.random() <= 0.88 * this.settings.density;
-        const target = active ? 3 + Math.floor(Math.random() * (this.gy - 3)) : 0;
-        this.targetHeight[z * this.gx + x] = target;
-        for (let y = 0; y < target; y++) this.grid[this.index(x, y, z)] = TREE;
+        this.columnActive[z * this.gx + x] = active ? 1 : 0;
+        if (!active) continue;
+        const height = 3 + Math.floor(Math.random() * (maxH - 3));
+        for (let y = 0; y < height; y++) this.grid[this.index(x, y, z)] = TREE;
       }
     }
   }
@@ -194,10 +196,10 @@ export class FireSim {
 
     for (let z = 0; z < gz; z++) {
       for (let x = 0; x < gx; x++) {
-        const target = this.targetHeight[z * gx + x];
+        if (!this.columnActive[z * gx + x]) continue;
         let y = 0;
         while (y < gy && grid[(z * gy + y) * gx + x] === TREE) y++;
-        if (y >= target) continue;
+        if (y >= gy) continue;
 
         const i = (z * gy + y) * gx + x;
         if (grid[i] !== EMPTY) continue;
@@ -243,8 +245,8 @@ export class FireSim {
     this.scene.fog = new THREE.FogExp2(0x060910, 0.013);
 
     this.camera = new THREE.PerspectiveCamera(45, this.w / this.h, 0.1, 500);
-    this.target = new THREE.Vector3(0, 4.5, 0);
-    this.radius = 46;
+    this.target = new THREE.Vector3(0, this.gy * 0.32, 0);
+    this.radius = Math.max(this.gx, this.gz) * 1.55 + this.gy * 0.25;
     this.theta = 0.9;
     this.phi = 1.02;
     this.updateCamera();
@@ -259,7 +261,7 @@ export class FireSim {
     rim.position.set(22, 12, -20);
     this.scene.add(rim);
 
-    this.fireLight = new THREE.PointLight(0xff7a2a, 0, 38, 2);
+    this.fireLight = new THREE.PointLight(0xff7a2a, 0, 50, 2);
     this.scene.add(this.fireLight);
 
     const ground = new THREE.Mesh(
